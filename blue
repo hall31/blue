@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Bootstrap Blue source packages with the upstream toolchain."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+parser = argparse.ArgumentParser(description="Blue by Cybernecs")
+parser.add_argument("--version", action="version", version="Blue by Cybernecs 0.1.0-dev")
+parser.add_argument("command", choices=["check", "test", "run", "build"])
+parser.add_argument("source", type=Path)
+parser.add_argument("-o", "--output", type=Path)
+args = parser.parse_args()
+compiler = shutil.which("blood")
+if not compiler:
+    parser.error("Install the Blood bootstrap compiler and put it on PATH.")
+if args.output and args.command != "build":
+    parser.error("-o requires build")
+source = args.source.resolve()
+if source.is_dir():
+    files = sorted(source.rglob("*.blue"))
+    if not (source / "package.blue").is_file():
+        parser.error("A project requires package.blue")
+    root = source
+else:
+    if source.suffix != ".blue" or not source.is_file():
+        parser.error("Expected a .blue file or project directory")
+    files = [source]
+    root = source.parent
+
+with tempfile.TemporaryDirectory(prefix="blue-") as directory:
+    stage = Path(directory) / "src"
+    for path in files:
+        if not path.resolve().is_relative_to(root):
+            parser.error("Source outside project")
+        dest = stage / path.relative_to(root).with_suffix(".blood")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+    if source.is_file():
+        match = re.search(r"(?m)^namespace\s+([a-zA-Z_]\w*)\s*$", source.read_text())
+        if not match:
+            parser.error("Single files require a simple namespace")
+        name = match[1]
+        (stage / "package.blood").write_text(
+            f'Package {{ name: "{name}", entry: "{name}.main" }}\n'
+        )
+    command = [compiler, args.command]
+    if args.command == "test":
+        command.extend(["--engine", "vm"])
+    if args.command in ("run", "build"):
+        command.append("--dev")
+    if args.command == "build":
+        output = (args.output or Path(source.stem)).absolute()
+        if output.exists():
+            parser.error("Choose an unused output path with -o")
+        command.extend(["-o", str(output)])
+    env = dict(os.environ, BLOOD_DB=str(stage.parent / ".store"))
+    raise SystemExit(subprocess.run(command, cwd=stage, env=env).returncode)

@@ -1,0 +1,41 @@
+/* Cybernecs Forge dark surface and accent palette */
+:root {
+  color-scheme: dark;
+  --surface: #0c1324;
+  --panel: #151b2d;
+  --line: #23293c;
+  --text: #dce1fb;
+  --muted: #c2c6d6;
+  --blue: #adc6ff;
+  --cyan: #4cd7f6;
+}
+* { box-sizing: border-box }
+body { margin: auto; max-width: 1240px; background: var(--surface); color: var(--text); font: 1rem/1.7 system-ui, sans-serif }
+a { color: var(--blue); text-underline-offset: .22em }
+a:hover { color: var(--cyan) }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px }
+.skip { position: absolute; top: -4rem; background: var(--panel) }
+.skip:focus { top: 0 }
+header, footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem 4%; border-bottom: 1px solid var(--line) }
+header a, nav a, footer a { text-decoration: none }
+.brand { font-size: 1.65rem; font-weight: 750; letter-spacing: -.05em; color: var(--text) }
+.brand::before { content: ''; display: inline-block; width: .75em; height: .75em; background: linear-gradient(135deg, var(--cyan) 48%, transparent 48% 55%, #4d8eff 55%); margin-right: .4em }
+small { color: var(--muted); font-size: .85rem; font-weight: 500; letter-spacing: 0 }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 780px); gap: 7%; padding: 3rem 4% }
+nav { display: flex; flex-direction: column; position: sticky; top: 1rem; align-self: start; max-height: 95vh; overflow: auto }
+nav a { color: var(--muted); padding: .36rem .9rem; font-size: .94rem; border-left: 2px solid var(--line) }
+nav [aria-current] { color: var(--cyan); background: var(--panel); border-color: currentColor }
+main { overflow-wrap: anywhere }
+.kicker { font: .85rem monospace; color: var(--cyan) }
+h1, h2, h3 { line-height: 1.16; letter-spacing: -.035em; margin: 1.6em 0 .6em }
+h1 { margin-top: .5em; font-size: clamp(2.2rem,4.2vw,3.8rem) }
+aside { color: var(--muted); font-size: .9rem; margin-top: 1rem }
+pre, blockquote { margin: 1.4rem 0; padding: 1.2rem; background: var(--panel); border: 1px solid var(--line); border-radius: .75rem; overflow: auto }
+code { color: var(--blue); font: .94em/1.65 ui-monospace, monospace }
+pre code { color: var(--text) }
+footer { margin-top: 3rem; padding-inline: 0; border-top: 1px solid var(--line); border-bottom: none }
+@media (max-width: 760px) {
+  .layout { display: block; padding-top: 1rem }
+  nav { position: static; flex-direction: row; white-space: nowrap; padding: .4rem 0; margin-bottom: 2rem }
+  nav a { border-left: none; border-bottom: 2px solid var(--line) }
+}
