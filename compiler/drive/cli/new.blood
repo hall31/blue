@@ -934,7 +934,7 @@ pub fn scaffold_package_in(flavor: std.path.PathFlavor, path: str, explicit_name
     }
 }
 
-/// Manifest and entry leaf names (under both accepted extensions) that must be absent before
+/// Manifest and entry leaf names (under all accepted extensions) that must be absent before
 /// scaffolding `kind`, shared by [new_check_target] and [new_check_conflict_at].
 priv fn new_conflict_leaves(kind: NewKind) -> Vec<str> {
     let out: Vec<str> = []

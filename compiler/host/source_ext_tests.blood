@@ -1,4 +1,4 @@
-/// Tests for the `.blood` and `.\u{1FA78}` (U+1FA78) source-file extension helpers, test-file
+/// Tests for the `.blue`, `.blood` and `.\u{1FA78}` (U+1FA78) source-file extension helpers, test-file
 /// classification, discovery/collision/manifest rules, CLI dispatch, and LSP URI round-trips.
 namespace blood.host
 
@@ -22,12 +22,15 @@ priv fn ext_test_discover_err(root: str) -> str needs { std.os.Libc } fails { bl
     }
 }
 
-test "source_ext accepts .blood and U+1FA78 alias and rejects empty stems and variants" {
+test "source_ext accepts .blue, .blood and U+1FA78 alias and rejects empty stems and variants" {
     assert BLOOD_SOURCE_EXT.len() == 6u64
     assert BLOOD_SOURCE_EXT_ALIAS.len() == 5u64
     assert std.bytes.eq(BLOOD_SOURCE_EXT_ALIAS, b".\xf0\x9f\xa9\xb8")
-    assert BLOOD_SOURCE_EXTS.len() == 2u64
+    assert BLOOD_SOURCE_EXTS.len() == 3u64
 
+    assert ext_test_stem("dir/foo.blue") == "dir/foo"
+    assert ends_with_blood_source_ext(b".blue")
+    assert has_blood_source_ext("foo.blue")
     assert ext_test_stem("foo.blood") == "foo"
     assert ext_test_stem("foo.\u{1FA78}") == "foo"
     assert ext_test_stem("a/b/c.\u{1FA78}") == "a/b/c"
@@ -40,6 +43,10 @@ test "source_ext accepts .blood and U+1FA78 alias and rejects empty stems and va
 
     for bad in [
         "",
+        ".blue",
+        "dir/.blue",
+        "foo.BLUE",
+        "foo.blue.bak",
         ".blood",
         ".\u{1FA78}",
         "dir/.blood",
@@ -69,8 +76,10 @@ test "source_ext accepts .blood and U+1FA78 alias and rejects empty stems and va
     assert !ends_with_blood_source_ext(b"blood")
     assert !ends_with_blood_source_ext(b"\xff.\xf0\x9f\xa9\xb9")
     assert !ends_with_blood_source_ext(b"a.\xf0\x9f\xa9\xb8\xef\xb8\x8f")
+}
 
-    // Test-file classification matches both extensions, slash/backslash, and TestFileScope.
+test "source_ext test classification, LSP and CLI dispatch" {
+    assert blood.drive_core.is_test_file_path("foo_tests.blue")
     for tp in [
         "foo_tests.\u{1FA78}",
         "foo_test.\u{1FA78}",
@@ -126,16 +135,28 @@ test "discovery accepts U+1FA78 sources, rejects stem collisions, and keeps mani
         std.sys.Fs.write("$ok_root/src/foo.\u{1FA78}", std.bytes.of_str("namespace demo\npub fn f() -> u64 { 1 }\n"))?
         std.sys.Fs.write("$ok_root/src/foo_tests.\u{1FA78}", std.bytes.of_str("namespace demo\ntest \"t\" { assert f() == 1 }\n"))?
         std.sys.Fs.write("$ok_root/src/workspace.\u{1FA78}", std.bytes.of_str("namespace demo\npub fn w() -> u64 { 2 }\n"))?
+        std.sys.Fs.write("$ok_root/src/bar.blue", std.bytes.of_str("namespace demo\n"))?
+        std.sys.Fs.write("$ok_root/src/bar_tests.blue", std.bytes.of_str("namespace demo\n"))?
         let disk = blood.drive_core.system_disk()
         let prog = blood.drive_core.pkg_discover_tool(mut disk, ok_root, [])?
         let paths: Vec<str> = [f.path.clone() for f in prog.program.files]
         assert paths.contains("src/foo.\u{1FA78}")
         assert paths.contains("src/foo_tests.\u{1FA78}")
         assert paths.contains("src/workspace.\u{1FA78}")
+        assert paths.contains("src/bar.blue")
+        assert paths.contains("src/bar_tests.blue")
         for f in prog.program.files {
-            if f.path == "src/foo_tests.\u{1FA78}" { assert f.is_test }
+            if f.path == "src/bar_tests.blue" || f.path == "src/foo_tests.\u{1FA78}" { assert f.is_test }
             else { assert !f.is_test }
         }
+
+        std.sys.Fs.write("$ok_root/src/bar.blood", std.bytes.of_str("namespace demo\n"))?
+        let blue_dup = ext_test_discover_err(ok_root)?
+        assert blue_dup.contains("duplicate source file") && blue_dup.contains("bar.blue") && blue_dup.contains("bar.blood")
+        std.sys.Fs.remove("$ok_root/src/bar.blood")?
+        std.sys.Fs.write("$ok_root/package.blue", std.bytes.of_str("Package {}\n"))?
+        assert ext_test_discover_err(ok_root)?.contains("rename to package.blood")
+        std.sys.Fs.remove("$ok_root/package.blue")?
 
         // 2. Stem collision: foo.blood + foo.\u{1FA78}.
         std.sys.Fs.write("$ok_root/src/foo.blood", std.bytes.of_str("namespace demo\npub fn g() -> u64 { 3 }\n"))?
