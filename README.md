@@ -32,6 +32,23 @@ modules can use .blue, including sibling tests such as invoice_tests.blue.
 Keep one extension per source stem in each directory. A checkout containing
 both invoice.blue and invoice.blood will be rejected during discovery.
 
+To build and exercise native module discovery on Linux with the upstream toolchain
+and Clang 16+ on PATH, run these commands from the repository root.
+
+```sh
+build_dir=$(mktemp -d)
+blood load --stage-only .
+blood build --dev blood.drive.main -o "$build_dir/blue-native"
+mkdir "$build_dir/std-store"
+BLOOD_STD_STORE=0 "$build_dir/blue-native" build --std-store "$build_dir/std-store"
+sh tools/blue-native-smoke.sh "$build_dir/blue-native"
+```
+
+The smoke test checks, tests, compiles and executes a standalone .blue source,
+then verifies duplicate detection when a .blood sibling shares its name.
+The fork signs its own standard library. Keep the newly generated std-store
+next to the executable or set BLOOD_STD_STORE to its absolute path.
+
 ## Documentation
 
 [Premiers pas](blue-docs/start.md) · [Build the documentation](blue-docs/README.md) · [Language reference](docs/guide/README.md)
